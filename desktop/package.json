@@ -1,0 +1,14 @@
+{
+  "name": "game-hub-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Game Hub 游戏志 · Windows 桌面版（Tauri）",
+  "scripts": {
+    "dist": "python prepare_dist.py",
+    "build": "python prepare_dist.py && tauri build",
+    "dev": "python prepare_dist.py && tauri dev"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}

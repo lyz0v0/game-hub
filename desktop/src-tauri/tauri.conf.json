@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Game Hub 游戏志",
+  "mainBinaryName": "GameHub",
+  "version": "1.0.0",
+  "identifier": "com.gamehub.magazine",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Game Hub 游戏志",
+        "width": 1180,
+        "height": 640,
+        "minWidth": 980,
+        "minHeight": 600,
+        "center": true,
+        "resizable": true,
+        "fullscreen": false,
+        "maximized": false,
+        "visible": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "publisher": "Game Hub",
+    "copyright": "© 2026 Game Hub 游戏志",
+    "shortDescription": "Game Hub 游戏志 · 离线小游戏大厅",
+    "longDescription": "Game Hub 游戏志：报纸杂志排版风格的离线小游戏大厅，收录贪吃蛇、2048、俄罗斯方块、记忆翻牌、合成大西瓜、打飞机、祖玛、恐龙跳、王国防线 9 款原创小游戏。",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["SimpChinese"],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}

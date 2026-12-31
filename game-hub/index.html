@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Game Hub 游戏志</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "SimSun", serif;
+    background: #f7f4ec;
+    color: #26241f;
+    min-height: 100vh;
+  }
+  .sans { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 28px; }
+
+  /* ---------- 报头顶栏 ---------- */
+  .topline {
+    border-bottom: 1px solid #d8d3c4;
+    padding: 10px 0;
+    display: flex; justify-content: space-between;
+    font-size: 12px;
+    color: #8a8577;
+    letter-spacing: 1px;
+  }
+  .masthead {
+    text-align: center;
+    padding: 34px 0 22px;
+  }
+  .masthead h1 {
+    font-size: 42px;
+    font-weight: 500;
+    letter-spacing: 10px;
+    color: #26241f;
+  }
+  .masthead h1 .accent { color: #a03d20; }
+  .masthead .sub {
+    margin-top: 10px;
+    font-size: 13px;
+    color: #8a8577;
+    letter-spacing: 3px;
+  }
+  .masthead .rule {
+    margin-top: 18px;
+    height: 3px;
+    background: #26241f;
+    position: relative;
+  }
+  .masthead .rule .orn {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1;
+    font-size: 12px;
+    color: #a03d20;
+    background: #f7f4ec;
+    padding: 0 10px;
+    height: 13px;
+    line-height: 13px;
+  }
+
+  /* ---------- 滚动新闻条 ---------- */
+  .ticker {
+    border-top: 1px solid #d8d3c4;
+    border-bottom: 1px solid #d8d3c4;
+    overflow: hidden;
+    padding: 8px 0;
+    display: flex;
+    align-items: center;
+  }
+  .ticker .label {
+    flex-shrink: 0;
+    background: #a03d20;
+    color: #faf6ee;
+    font-size: 11.5px;
+    letter-spacing: 2px;
+    padding: 4px 14px;
+    margin-right: 16px;
+  }
+  .ticker .lane {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .ticker .lane span {
+    display: inline-block;
+    font-size: 13px;
+    color: #5f5b50;
+    animation: ticker 22s linear infinite;
+    padding-left: 100%;
+  }
+  @keyframes ticker { to { transform: translateX(-100%); } }
+  .ticker .lane b { color: #a03d20; font-weight: normal; }
+
+  /* ---------- 本期封面 ---------- */
+  .cover {
+    margin-top: 30px;
+    display: grid;
+    grid-template-columns: 1.62fr 1fr;
+    gap: 22px;
+  }
+  .cover .main {
+    background: #712b13;
+    color: #faf6ee;
+    border-radius: 12px;
+    padding: 26px 30px 24px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform .22s, box-shadow .22s;
+    animation: rise .55s ease backwards;
+  }
+  .cover .main:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px rgba(113, 43, 19, .28);
+  }
+  .cover .main .bignum {
+    position: absolute; right: 14px; bottom: -26px;
+    font-size: 150px;
+    font-style: italic;
+    color: rgba(255,255,255,.09);
+    pointer-events: none;
+    transition: transform .3s;
+    line-height: 1;
+  }
+  .cover .main:hover .bignum { transform: scale(1.05) rotate(-3deg); }
+  .cover .kick {
+    display: inline-block;
+    background: #a03d20;
+    color: #f5c4b3;
+    font-size: 11.5px;
+    letter-spacing: 3px;
+    padding: 5px 16px;
+    border-radius: 2px;
+    margin-bottom: 13px;
+  }
+  .cover .main h2 {
+    font-size: 24px;
+    font-weight: 500;
+    margin-bottom: 9px;
+    line-height: 1.4;
+  }
+  .cover .main h2::before {
+    content: "“";
+    color: #d85a30;
+    margin-right: 2px;
+  }
+  .cover .main h2::after {
+    content: "”";
+    color: #d85a30;
+    margin-left: 2px;
+  }
+  .cover .main p { font-size: 13.5px; color: #f0cdbd; line-height: 1.8; }
+  .cover .main .metas { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .cover .main .metas span {
+    font-size: 11px;
+    border: 1px solid rgba(245,196,179,.4);
+    color: #f5c4b3;
+    padding: 3px 12px;
+    border-radius: 14px;
+  }
+  .cover .main .read {
+    display: inline-block;
+    margin-top: 16px;
+    background: #d85a30;
+    color: #fff;
+    font-size: 13px;
+    padding: 9px 24px;
+    border-radius: 20px;
+    transition: background .2s, transform .2s;
+  }
+  .cover .main:hover .read { background: #b8481f; transform: translateX(2px); }
+  .cover .side {
+    background: #fbf8ee;
+    border: 1px solid #e2ddcc;
+    border-radius: 12px;
+    padding: 16px 20px 14px;
+    display: flex; flex-direction: column;
+    animation: rise .55s .1s ease backwards;
+  }
+  .cover .idx-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 2px solid #26241f;
+    padding-bottom: 7px;
+  }
+  .cover .idx-head h3 { font-size: 13px; font-weight: 500; letter-spacing: 4px; }
+  .cover .idx-head span { font-size: 10px; color: #8a8577; letter-spacing: 2px; font-style: italic; }
+  .cover .idx-row {
+    display: flex; align-items: center; gap: 9px;
+    padding: 8.5px 0;
+    border-bottom: 1px dashed #d8d3c4;
+    cursor: pointer;
+    transition: padding-left .18s;
+  }
+  .cover .idx-row:hover { padding-left: 6px; }
+  .cover .idx-row:hover .no { color: #d85a30; }
+  .cover .idx-row .no {
+    font-size: 14px; font-style: italic; color: #b3ac9a;
+    width: 24px; flex: none;
+  }
+  .cover .idx-row .em { font-size: 16px; flex: none; }
+  .cover .idx-row .nm { font-size: 13.5px; font-weight: 500; white-space: nowrap; }
+  .cover .idx-row .sc { margin-left: auto; font-size: 11px; color: #8a8577; white-space: nowrap; }
+  .cover .idx-row .sc b { color: #a03d20; font-style: italic; font-weight: normal; font-size: 13px; }
+  .cover .idx-foot { margin-top: auto; padding-top: 11px; }
+  .cover .idx-foot .statline {
+    font-size: 11.5px; color: #5f5b50;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .cover .idx-foot .stat-num { font-size: 16px; color: #26241f; font-style: italic; }
+  .cover .idx-foot .nextline { margin-top: 8px; font-size: 11.5px; font-style: italic; color: #a03d20; }
+  .cover .idx-foot .nextline::before { content: "✦ "; }
+
+  /* ---------- 分类筛选 ---------- */
+  .chips {
+    margin-top: 38px;
+    display: flex; gap: 10px; align-items: center;
+  }
+  .chip {
+    font-size: 12.5px;
+    color: #5f5b50;
+    border: 1px solid #d8d3c4;
+    background: transparent;
+    padding: 6px 18px;
+    border-radius: 16px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .18s;
+  }
+  .chip:hover { border-color: #a03d20; color: #a03d20; }
+  .chip.on { background: #26241f; border-color: #26241f; color: #f7f4ec; }
+
+  /* ---------- 栏目 ---------- */
+  .sec {
+    margin-top: 22px;
+    display: flex; align-items: baseline; justify-content: space-between;
+    border-bottom: 1px solid #d8d3c4;
+    padding-bottom: 9px;
+  }
+  .sec h2 { font-size: 17px; font-weight: 500; letter-spacing: 2px; }
+  .sec h2::before { content: "§ "; color: #a03d20; }
+  .sec span { font-size: 12px; color: #8a8577; }
+  .row {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 18px;
+  }
+  .entry {
+    background: #fff;
+    border: 1px solid #e2ded2;
+    border-radius: 10px;
+    padding: 18px 18px 16px;
+    text-decoration: none;
+    color: inherit;
+    transition: transform .18s, border-color .18s, box-shadow .18s;
+    position: relative;
+    animation: rise .5s ease backwards;
+  }
+  .entry:nth-child(2) { animation-delay: .08s; }
+  .entry:nth-child(3) { animation-delay: .16s; }
+  .corner {
+    position: absolute; top: 12px; right: 14px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .corner .newtag, .corner .score { position: static; }
+  .newtag {
+    position: absolute; top: 12px; right: 12px;
+    background: #a03d20; color: #f5c4b3;
+    font-size: 10px; letter-spacing: 2px;
+    padding: 2.5px 8px; border-radius: 3px;
+    animation: blink 1.6s ease infinite;
+  }
+  @keyframes blink { 50% { opacity: .55; } }
+  .entry:hover {
+    transform: translateY(-4px);
+    border-color: #a03d20;
+    box-shadow: 0 10px 24px rgba(38, 36, 31, .1);
+  }
+  .entry .pic {
+    height: 68px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    margin-bottom: 13px;
+    overflow: hidden;
+  }
+  .entry:hover .pic .em { display: inline-block; animation: pop .35s ease; }
+  @keyframes pop { 45% { transform: scale(1.25) rotate(-6deg); } }
+  .entry h3 { font-size: 15px; font-weight: 500; margin-bottom: 5px; }
+  .entry h3::after {
+    content: "";
+    display: block;
+    width: 26px; height: 2px;
+    background: #a03d20;
+    margin-top: 6px;
+    transition: width .25s;
+  }
+  .entry:hover h3::after { width: 52px; }
+  .entry p { font-size: 12px; color: #8a8577; line-height: 1.7; }
+  .entry .cat {
+    margin-top: 10px;
+    font-size: 11px;
+    color: #a03d20;
+    letter-spacing: 1px;
+  }
+  .entry .score {
+    font-size: 11px;
+    color: #a03d20;
+    font-style: italic;
+    background: rgba(251, 248, 240, .92);
+    border: 1px solid rgba(160, 61, 32, .25);
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .entry.blank {
+    border-style: dashed;
+    background: transparent;
+    display: flex; flex-direction: column; gap: 6px;
+    align-items: center; justify-content: center;
+    color: #b0aa99;
+    font-size: 13px;
+    cursor: default;
+    min-height: 170px;
+  }
+  .entry.blank:hover { transform: none; border-color: #d8d3c4; box-shadow: none; }
+  .entry.blank .plus { font-size: 22px; font-style: normal; }
+
+  /* ---------- 页脚 ---------- */
+  footer {
+    margin-top: 52px;
+    padding: 22px 0 44px;
+    border-top: 3px solid #26241f;
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 12px;
+    color: #8a8577;
+  }
+  footer .colophon span { margin-right: 18px; }
+  footer b { color: #26241f; font-style: italic; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(22px); } }
+  .reveal-fix { opacity: 1 !important; transform: none !important; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topline sans">
+      <span id="today"></span>
+      <span>GAME HUB WEEKLY · 游戏增刊</span>
+      <span>定价：免费</span>
+    </div>
+
+    <div class="masthead">
+      <h1>Game Hub <span class="accent">游戏志</span></h1>
+      <div class="sub sans" id="issue"></div>
+      <div class="rule"><span class="orn">✦</span></div>
+    </div>
+
+    <div class="ticker">
+      <span class="label sans">快 讯</span>
+      <div class="lane"><span id="tickerText"></span></div>
+    </div>
+
+    <div class="cover" id="cover"></div>
+
+    <div class="chips sans" id="chips"></div>
+
+    <div class="sec"><h2>本 期 栏 目</h2><span id="secCount"></span></div>
+    <div class="row" id="row"></div>
+
+    <footer>
+      <div class="colophon sans">
+        <span id="ftPlays"></span>
+        <span id="ftBest"></span>
+        <span id="ftQuip" style="color:#a03d20;font-style:italic"></span>
+      </div>
+      <div>Lyra 主编 · 你的浏览器承印 · 原生 Canvas 手工排版，零依赖</div>
+    </footer>
+  </div>
+
+<script src="assets/games.js"></script>
+<script>
+function getP(p){ try { return JSON.parse(localStorage.getItem('gh_play_'+p)) || {}; } catch(e){ return {}; } }
+/* 兼容恐龙跳旧存档：它用 hi 存最高分、且用开局数记在 hi 之外；其余游戏用 best/count */
+const plays = p => { const d = getP(p); return d.count || 0; };
+const best = p => { const d = getP(p); return d.best || d.hi || 0; };
+
+/* 报头 */
+const now = new Date();
+const wk = ['日','一','二','三','四','五','六'][now.getDay()];
+document.getElementById('today').textContent =
+  `${now.getFullYear()} 年 ${now.getMonth()+1} 月 ${now.getDate()} 日 · 星期${wk}`;
+document.getElementById('issue').textContent =
+  `${now.getFullYear()} 年第 ${now.getMonth()+1} 期 · 每周上新 · 已收录 ${GAMES.length} 款`;
+
+/* 快讯滚动条 */
+const news = [];
+GAMES.forEach(g => {
+  const b = best(g.path);
+  news.push(b ? `${g.name} 最高分 <b>${b}</b>` : `<b>${g.name}</b> 等你来挑战`);
+});
+news.push(`累计开玩 <b>${GAMES.reduce((s,g)=>s+plays(g.path),0)}</b> 次`);
+news.push('新刊筹备中 · 敬请期待');
+document.getElementById('tickerText').innerHTML = news.join('&nbsp;&nbsp;✦&nbsp;&nbsp;');
+
+/* 封面 = 玩得最多的 */
+const featured = [...GAMES].sort((a,b) => plays(b.path) - plays(a.path))[0];
+const fd = getP(featured.path);
+document.getElementById('cover').innerHTML = `
+  <div class="main" onclick="location.href='games/${featured.path}/index.html'">
+    <span class="bignum">${featured.name}</span>
+    <span class="kick sans">本期封面 · 编辑推荐${fd.count ? ' · 你已玩 ' + fd.count + ' 次' : ' · 本周新译'}</span>
+    <h2 class="sans">${featured.review} —— ${featured.name}</h2>
+    <p>${featured.desc}</p>
+    <div class="metas sans">
+      ${featured.tags.map(t => `<span>${t}</span>`).join('')}
+      <span>单局 ${featured.read}</span>
+    </div>
+    <span class="read sans">开始游戏 →</span>
+  </div>
+  <div class="side" id="side"></div>`;
+const side = document.getElementById('side');
+const others = [...GAMES.filter(g => g !== featured)]
+  .sort((a,b) => (b.fresh?1:0) - (a.fresh?1:0) || plays(b.path) - plays(a.path)); // 新刊优先，再按游玩次数
+const SIDE_MAX = 4;                                 // 索引行数上限，防止封面区越做越高
+side.innerHTML = `<div class="idx-head sans"><h3>本期索引</h3><span>INDEX · ${GAMES.length} 款</span></div>`;
+others.slice(0, SIDE_MAX).forEach((g, i) => {
+  const row = document.createElement('div');
+  row.className = 'idx-row sans';
+  row.onclick = () => location.href = 'games/' + g.path + '/index.html';
+  const b = best(g.path);
+  row.innerHTML = `<span class="no">0${i+1}</span><span class="em">${g.icon}</span>` +
+    `<span class="nm">${g.name}</span>` +
+    `<span class="sc">${b ? '最高 <b>' + b + '</b>' : '等你挑战'}</span>`;
+  side.appendChild(row);
+});
+if (others.length > SIDE_MAX) {                     // 装不下的折成一行引导
+  const row = document.createElement('div');
+  row.className = 'idx-row sans';
+  row.onclick = () => document.querySelector('.sec').scrollIntoView({ behavior: 'smooth' });
+  row.innerHTML = `<span class="no">…</span><span class="em">↓</span>` +
+    `<span class="nm">还有 ${others.length - SIDE_MAX} 款</span>` +
+    `<span class="sc">见下方栏目</span>`;
+  side.appendChild(row);
+}
+const foot = document.createElement('div');
+foot.className = 'idx-foot sans';
+foot.innerHTML = `<div class="statline"><span>本刊数据 · 累计开玩</span>` +
+  `<span><span class="stat-num" id="cvPlays">0</span> 次 · 最高 <span class="stat-num" id="cvBest">0</span> 分</span></div>` +
+  `<div class="nextline">下期预告：扫雷？打地鼠？编辑部秘密开发中</div>`;
+side.appendChild(foot);
+
+/* 分类筛选 */
+let cat = '';
+const chipsBox = document.getElementById('chips');
+const cats = ['', ...new Set(GAMES.map(g => g.cat))];
+cats.forEach(c => {
+  const b = document.createElement('button');
+  b.className = 'chip' + (c === '' ? ' on' : '');
+  b.textContent = c === '' ? '全部' : c;
+  b.onclick = () => {
+    cat = c;
+    chipsBox.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    render();
+  };
+  chipsBox.appendChild(b);
+});
+const search = document.createElement('input');
+search.id = 'search';
+search.placeholder = '站内搜索…';
+search.className = 'sans';
+search.style.cssText = 'margin-left:auto;border:none;border-bottom:1px solid #b0aa99;background:transparent;padding:5px 2px;font-size:13px;outline:none;width:140px;color:inherit;font-family:inherit';
+chipsBox.appendChild(search);
+
+/* 栏目条目 */
+const row = document.getElementById('row');
+function render() {
+  const kw = search.value.trim();
+  const list = GAMES.filter(g =>
+    (!cat || g.cat === cat) && (!kw || g.name.includes(kw) || g.tags.some(t => t.includes(kw))));
+  document.getElementById('secCount').textContent = `共 ${list.length} 篇`;
+  row.innerHTML = '';
+  if (!list.length) {
+    row.innerHTML = '<div class="entry blank">没有匹配的游戏</div>';
+    return;
+  }
+  list.forEach(g => {
+    const a = document.createElement('a');
+    a.className = 'entry';
+    a.href = 'games/' + g.path + '/index.html';
+    a.innerHTML = `
+      ${(g.fresh || best(g.path)) ? `<span class="corner">${g.fresh ? '<span class="newtag sans">NEW</span>' : ''}${best(g.path) ? `<span class="score">HI ${best(g.path)}</span>` : ''}</span>` : ''}
+      <div class="pic" style="background:${g.pic}"><span class="em">${g.icon}</span></div>
+      <h3>${g.name}</h3>
+      <p>${g.desc}</p>
+      <div class="cat sans">${g.tags.join(' · ')} · 玩过 ${plays(g.path)} 次</div>`;
+    row.appendChild(a);
+  });
+  const blank = document.createElement('div');
+  blank.className = 'entry blank';
+  blank.innerHTML = '<span class="plus">＋</span>下期收录中…';
+  row.appendChild(blank);
+}
+search.addEventListener('input', render);
+
+const totalPlays = GAMES.reduce((s,g) => s + plays(g.path), 0);
+const topBest = GAMES.reduce((s,g) => Math.max(s, best(g.path)), 0);
+document.getElementById('cvPlays').textContent = totalPlays;
+document.getElementById('cvBest').textContent = topBest;
+
+/* 页脚个性化文案：跟着数据说话 */
+document.getElementById('ftPlays').textContent =
+  totalPlays > 0 ? `你在本刊翻牌 ${totalPlays} 次` : `开刊第 ${now.getMonth()+1} 期，版面还热乎着`;
+document.getElementById('ftBest').textContent =
+  topBest > 0 ? `最高战绩 ${topBest} 分` : `高分榜虚位以待`;
+const quip =
+  totalPlays === 0 ? '别光看报，来玩一把？' :
+  topBest >= 2048 ? '2048 都合成了，编辑部服气' :
+  topBest >= 500  ? '这个手感，稳了' :
+  '下次翻牌，冲击新高';
+document.getElementById('ftQuip').textContent = '「' + quip + '」';
+
+/* 动画兜底：2s 后强制落地（正常观看无感知） */
+setTimeout(() => {
+  document.querySelectorAll('.entry,.cover .main,.cover .side').forEach(el => el.classList.add('reveal-fix'));
+}, 2000);
+
+render();
+</script>
+</body>
+</html>

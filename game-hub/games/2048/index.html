@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>2048 · Game Hub 游戏志招牌栏目</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "SimSun", serif;
+    background: #f7f4ec;
+    color: #26241f;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 26px 16px 40px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sans { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+
+  /* ---------- 报头 ---------- */
+  .topline {
+    width: 640px;
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 2px solid #26241f;
+    padding-bottom: 12px;
+  }
+  .topline a { font-size: 13px; color: #a03d20; text-decoration: none; }
+  .topline a:hover { text-decoration: underline; }
+  .topline .brand { font-size: 12px; color: #8a8577; letter-spacing: 2px; }
+  .topline .snd {
+    background: none; border: 1px solid #d8d3c4; border-radius: 16px;
+    font-size: 13px; padding: 4px 14px; cursor: pointer; color: #5f5b50;
+    font-family: inherit; transition: border-color .2s, color .2s;
+  }
+  .topline .snd:hover { border-color: #a03d20; color: #a03d20; }
+
+  h1 { font-size: 30px; font-weight: 500; letter-spacing: 12px; margin: 18px 0 4px; }
+  h1::before { content: "§ "; color: #a03d20; letter-spacing: 0; }
+  .subtitle { font-size: 12.5px; color: #8a8577; letter-spacing: 2px; margin-bottom: 16px; }
+
+  /* ---------- 记分牌 ---------- */
+  .scoreboard { width: 640px; display: flex; justify-content: space-between; margin-bottom: 14px; }
+  .sb { text-align: center; min-width: 86px; }
+  .sb .lab { font-size: 11px; color: #8a8577; letter-spacing: 2px; margin-bottom: 3px; }
+  .sb .val {
+    font-size: 22px; font-style: italic; color: #26241f;
+    transition: transform .15s, color .15s;
+  }
+  .sb .val.bump { transform: scale(1.28); color: #a03d20; }
+  .sb .val.gold { color: #b98a2f; }
+
+  /* ---------- 棋盘 ---------- */
+  #stage {
+    position: relative;
+    width: 529px; height: 529px;
+    border: 2px solid #26241f;
+    border-radius: 6px;
+    background: #241f18;
+    box-shadow: 0 10px 30px rgba(38, 36, 31, .22);
+    overflow: hidden;
+    touch-action: none;
+  }
+  #stage.shake { animation: shake .45s ease; }
+  @keyframes shake {
+    20% { transform: translate(-6px, 3px); }
+    40% { transform: translate(5px, -4px); }
+    60% { transform: translate(-3px, -2px); }
+    80% { transform: translate(2px, 2px); }
+  }
+  canvas { display: block; }
+
+  /* ---------- 工具栏 ---------- */
+  .bar {
+    width: 529px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-top: 12px;
+  }
+  .bar .btns { display: flex; gap: 8px; }
+  .btn {
+    background: none; border: 1px solid #c9c3b2; border-radius: 16px;
+    padding: 5px 14px; font-size: 12.5px; cursor: pointer; color: #5f5b50;
+    font-family: inherit; transition: .18s; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { border-color: #a03d20; color: #a03d20; }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .status { flex: 1; text-align: right; font-size: 12px; color: #8a8577; letter-spacing: .4px; }
+  .status b { color: #a03d20; font-style: italic; }
+  .status.warn b { color: #b8861c; }
+
+  /* ---------- 覆盖层 ---------- */
+  #overlay {
+    position: absolute; inset: 0;
+    background: rgba(247, 244, 236, .95);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; text-align: center;
+  }
+  #overlay.hidden { display: none; }
+  #ovKick {
+    display: inline-block; background: #a03d20; color: #f5c4b3;
+    font-size: 11px; letter-spacing: 3px; padding: 4px 14px; margin-bottom: 4px;
+  }
+  #ovTitle { font-size: 24px; font-weight: 500; letter-spacing: 4px; }
+  #ovText { font-size: 13px; color: #8a8577; line-height: 1.9; }
+  #ovText b { color: #a03d20; font-style: italic; font-size: 16px; }
+  #ovActions { display: flex; gap: 10px; margin-top: 10px; }
+  .primary {
+    background: #a03d20; color: #fff; border: none; font-size: 14px;
+    letter-spacing: 2px; padding: 11px 30px; border-radius: 20px; cursor: pointer;
+    transition: background .2s, transform .15s; font-family: inherit;
+  }
+  .primary:hover { background: #b8481f; transform: translateY(-2px); }
+  .ghost {
+    background: none; color: #a03d20; border: 1px solid #dcc9bd;
+    font-size: 14px; letter-spacing: 2px; padding: 11px 26px; border-radius: 20px;
+    cursor: pointer; transition: .2s; font-family: inherit;
+  }
+  .ghost:hover { border-color: #a03d20; background: rgba(160, 61, 32, .06); transform: translateY(-2px); }
+  .stamp {
+    position: absolute; top: 26px; right: 30px;
+    border: 2.5px solid #a03d20; color: #a03d20;
+    font-size: 16px; font-weight: bold; letter-spacing: 3px;
+    padding: 6px 14px; border-radius: 4px;
+    transform: rotate(12deg); opacity: .9;
+    animation: stampIn .35s cubic-bezier(.34, 1.56, .64, 1) .2s backwards;
+  }
+  @keyframes stampIn { from { transform: rotate(12deg) scale(2.2); opacity: 0; } }
+
+  .keys { margin-top: 14px; font-size: 12px; color: #8a8577; letter-spacing: 1px; }
+  .keys b {
+    border: 1px solid #c9c3b2; border-bottom-width: 2.5px; border-radius: 4px;
+    padding: 1px 7px; font-weight: normal; font-family: "Segoe UI", sans-serif;
+    font-size: 11px; color: #5f5b50; margin: 0 2px;
+  }
+</style>
+</head>
+<body>
+  <div class="topline">
+    <a href="../../index.html">← 游戏志</a>
+    <span class="brand">GAME HUB WEEKLY · 招牌栏目</span>
+    <button class="snd" id="sndBtn">🔊 音效</button>
+  </div>
+  <h1>2 0 4 8</h1>
+  <div class="subtitle sans">滑动合并 · 数字翻倍 · 满盘无路方休</div>
+
+  <div class="scoreboard sans">
+    <div class="sb"><div class="lab">分数</div><div class="val" id="score">0</div></div>
+    <div class="sb"><div class="lab">最高</div><div class="val gold" id="best">0</div></div>
+    <div class="sb"><div class="lab">步数</div><div class="val" id="steps">0</div></div>
+    <div class="sb"><div class="lab">最大块</div><div class="val" id="maxTile">2</div></div>
+  </div>
+
+  <div id="stage">
+    <canvas id="cv" width="525" height="525"></canvas>
+    <div id="overlay" class="hidden"></div>
+  </div>
+
+  <div class="bar">
+    <div class="btns">
+      <button class="btn" id="undoBtn" disabled>↶ 撤销一步</button>
+      <button class="btn" id="newBtn">↻ 重新开局</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="keys sans"><b>↑↓←→</b> / <b>W A S D</b> 滑动 · <b>触屏</b> 手指划 · <b>Ctrl+Z</b> 撤销 · <b>R</b> 重开</div>
+
+<script>
+/* ================= 基础 ================= */
+const N = 4, PAD = 15, SIZE = 525;
+const CELL = (SIZE - PAD * (N + 1)) / N;   // 112.5
+const PITCH = CELL + PAD;                  // 127.5
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const stage = document.getElementById('stage');
+const overlay = document.getElementById('overlay');
+const scoreEl = document.getElementById('score'), bestEl = document.getElementById('best');
+const stepsEl = document.getElementById('steps'), maxEl = document.getElementById('maxTile');
+const statusEl = document.getElementById('status');
+const undoBtn = document.getElementById('undoBtn'), newBtn = document.getElementById('newBtn');
+const sndBtn = document.getElementById('sndBtn');
+
+let grid, tiles, score, steps, best, won, state = 'run';
+let paused = false;              // 覆盖层打开时不接受滑动（通关续玩/开局提示）
+let overlayMode = null;          // 'start' | 'win' | 'over' | null
+let uid = 1;
+let anim = null;                 // { t0, dur }  滑动动画
+let pendingPop = [], pendingDead = [], pendingSpawn = false;
+let popups = [], rings = [], sparks = [];
+let history = [];
+let muted = localStorage.getItem('gh_2048_mute') === '1';
+sndBtn.textContent = muted ? '🔇 静音' : '🔊 音效';
+
+/* ================= 游玩数据（与大厅共用 gh_play_2048） ================= */
+function loadP() { try { return JSON.parse(localStorage.getItem('gh_play_2048')) || {}; } catch (e) { return {}; } }
+function saveP(d) { try { localStorage.setItem('gh_play_2048', JSON.stringify(d)); } catch (e) {} }
+function countPlay() { const d = loadP(); d.count = (d.count || 0) + 1; d.last = Date.now(); saveP(d); }
+function commitBest(v) {
+  const d = loadP();
+  const prevBest = d.best || 0;
+  d.best = Math.max(prevBest, v); d.last = Date.now(); saveP(d);
+  return v > prevBest;
+}
+best = loadP().best || +(localStorage.getItem('gbest2048') || 0) || 0;
+bestEl.textContent = best;
+
+/* ================= 音效（WebAudio 合成） ================= */
+let actx;
+function tone(freq, dur, type, vol, delay) {
+  if (muted) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = actx.currentTime + (delay || 0);
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(vol || .05, t0);
+    g.gain.exponentialRampToValueAtTime(.0008, t0 + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(t0); o.stop(t0 + dur + .01);
+  } catch (e) {}
+}
+const sSlide = () => tone(180, .045, 'square', .018);
+const sMerge = v => {
+  const f = 300 + Math.log2(v) * 62;
+  tone(f, .11, 'triangle', .055);
+  tone(f * 1.5, .09, 'sine', .028, .035);
+};
+const sBig  = () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, .22, 'sine', .05, i * .09)); };
+const sFail = () => { tone(150, .18, 'sawtooth', .07); tone(96, .5, 'sawtooth', .08, .16); };
+const sUndo = () => { tone(420, .07, 'sine', .04); tone(300, .09, 'sine', .035, .07); };
+
+sndBtn.onclick = () => {
+  muted = !muted;
+  localStorage.setItem('gh_2048_mute', muted ? '1' : '0');
+  sndBtn.textContent = muted ? '🔇 静音' : '🔊 音效';
+  if (!muted) tone(660, .08, 'sine', .05);
+};
+
+/* ================= 方块配色（暖墨谱系，2048 以上描金） ================= */
+const TILE_COLOR = {
+  2:    ['#efe8d8', '#6b6455'],
+  4:    ['#e7dabb', '#6b6455'],
+  8:    ['#dcae7a', '#fffaf0'],
+  16:   ['#d08b52', '#fffaf0'],
+  32:   ['#c4693c', '#fffaf0'],
+  64:   ['#b04a26', '#fffaf0'],
+  128:  ['#cda63e', '#fffaf0'],
+  256:  ['#c69a2c', '#fffaf0'],
+  512:  ['#ba8b1f', '#fff6e2'],
+  1024: ['#a87a17', '#fff2d0'],
+  2048: ['#a03d20', '#ffe6d2'],
+  4096: ['#8c5a86', '#f7ecff'],
+  8192: ['#6a4a7a', '#f3e9ff']
+};
+function tileColor(v) { return TILE_COLOR[v] || ['#3a3226', '#ffd76c']; }
+function fontSize(v) {
+  const n = String(v).length;
+  return n <= 2 ? 46 : n === 3 ? 37 : n === 4 ? 30 : n === 5 ? 25 : 21;
+}
+
+/* ================= 模型 ================= */
+function rnd(n) { return Math.floor(Math.random() * n); }
+function emptyGrid() { return Array.from({ length: N }, () => Array(N).fill(null)); }
+function cellPos(r, c) { return { x: PAD + c * PITCH, y: PAD + r * PITCH }; }
+
+function addTile(r, c, val, isNew) {
+  const t = {
+    id: uid++, val, r, c,
+    fr: r, fc: c,                       // 动画起点
+    bornAt: isNew ? performance.now() : null,
+    popAt: null,                        // 合并弹跳起点时间
+    dead: false
+  };
+  tiles.push(t); grid[r][c] = t;
+  return t;
+}
+
+function spawn(isNew) {
+  const empty = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!grid[r][c]) empty.push([r, c]);
+  if (!empty.length) return null;
+  const [r, c] = empty[rnd(empty.length)];
+  return addTile(r, c, Math.random() < 0.9 ? 2 : 4, isNew !== false);
+}
+
+function maxTileValue() {
+  let m = 0;
+  for (const t of tiles) if (!t.dead && t.val > m) m = t.val;
+  return m;
+}
+
+function refreshDerived() {
+  scoreEl.textContent = score;
+  stepsEl.textContent = steps;
+  maxEl.textContent = maxTileValue() || 0;
+  bestEl.textContent = best;
+  undoBtn.disabled = history.length === 0;
+}
+
+/* ================= 开局 ================= */
+function reset() {
+  grid = emptyGrid();
+  tiles = [];
+  score = 0; steps = 0; won = false; state = 'run'; paused = false;
+  history = [];
+  anim = null; pendingPop = []; pendingDead = []; pendingSpawn = false;
+  popups = []; rings = []; sparks = [];
+  spawn(false); spawn(false);
+  overlay.classList.add('hidden');
+  overlayMode = null;
+  stage.classList.remove('shake');
+  refreshDerived();
+  updateStatus();
+  countPlay();
+}
+
+/* ================= 移动逻辑 ================= */
+const KEYMAP = {
+  arrowleft: 'left', a: 'left',
+  arrowright: 'right', d: 'right',
+  arrowup: 'up', w: 'up',
+  arrowdown: 'down', s: 'down'
+};
+
+// 按"靠边优先"顺序返回 4 条线，每条线是 4 个坐标
+function lineCells(dir) {
+  const lines = [];
+  for (let i = 0; i < N; i++) {
+    const line = [];
+    for (let j = 0; j < N; j++) {
+      if (dir === 'left')  line.push([i, j]);
+      else if (dir === 'right') line.push([i, N - 1 - j]);
+      else if (dir === 'up')    line.push([j, i]);
+      else                      line.push([N - 1 - j, i]);
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+function snapshot() {
+  return {
+    v: grid.map(row => row.map(t => (t ? t.val : 0))),
+    score, steps, won
+  };
+}
+
+function rebuild(s) {
+  grid = emptyGrid();
+  tiles = [];
+  score = s.score; steps = s.steps; won = s.won;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++)
+    if (s.v[r][c]) addTile(r, c, s.v[r][c], false);
+  anim = null; pendingPop = []; pendingDead = []; pendingSpawn = false;
+  refreshDerived(); updateStatus();
+}
+
+function move(dir) {
+  if (state !== 'run' || paused) return;
+  if (anim) endAnim();                 // 手快时瞬间结算上一手，保证跟手
+  const snap = snapshot();
+
+  for (const t of tiles) { t.fr = t.r; t.fc = t.c; }
+
+  const next = emptyGrid();
+  const dead = [], pops = [];
+  let moved = false, gained = 0, merges = 0, mergeAt = null;
+
+  for (const line of lineCells(dir)) {
+    const seq = [];
+    for (const [r, c] of line) if (grid[r][c]) seq.push(grid[r][c]);
+    const placed = [];
+    let i = 0;
+    while (i < seq.length) {
+      const a = seq[i];
+      if (i + 1 < seq.length && seq[i + 1].val === a.val) {
+        placed.push({ t: a, absorb: seq[i + 1], val: a.val * 2 });
+        i += 2;
+      } else {
+        placed.push({ t: a, absorb: null, val: a.val });
+        i += 1;
+      }
+    }
+    for (let k = 0; k < placed.length; k++) {
+      const [r, c] = line[k];
+      const item = placed[k], t = item.t;
+      if (t.r !== r || t.c !== c) moved = true;
+      if (item.absorb) {
+        moved = true; merges++; gained += item.val;
+        const ab = item.absorb;
+        ab.r = r; ab.c = c; ab.dead = true;
+        dead.push(ab); pops.push(t);
+        mergeAt = { r, c, val: item.val };
+      }
+      t.val = item.val;
+      t.r = r; t.c = c;
+      next[r][c] = t;
+    }
+  }
+
+  if (!moved) { return; }                       // 无变化：不消耗步数、不加历史
+
+  history.push(snap);
+  if (history.length > 30) history.shift();
+
+  grid = next;
+  score += gained;
+  steps += 1;
+  if (score > best) { best = score; bestEl.textContent = best; bump(scoreEl); }
+  if (gained) bump(scoreEl);
+
+  pendingDead = dead;
+  pendingPop = pops;
+  pendingSpawn = true;
+  anim = { t0: performance.now(), dur: 105 };
+
+  if (gained && mergeAt) {
+    const p = cellPos(mergeAt.r, mergeAt.c);
+    const cx = p.x + CELL / 2, cy = p.y + CELL / 2;
+    popups.push({ x: cx, y: cy, text: '+' + gained, life: 1 });
+    rings.push({ x: cx, y: cy, life: 1, r: CELL * .3 });
+    if (gained >= 64) {
+      for (let k = 0; k < 10; k++) {
+        const a = Math.random() * Math.PI * 2, v = .8 + Math.random() * 1.8;
+        sparks.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1 });
+      }
+    }
+    sMerge(mergeAt.val);
+    if (merges >= 2) tone(1046, .1, 'sine', .03, .05);   // 多线同时合并加一声小铃
+  } else {
+    sSlide();
+  }
+
+  refreshDerived();
+  updateStatus();
+}
+
+function endAnim() {
+  if (!anim) return;
+  const endAt = anim.t0 + anim.dur;
+  anim = null;
+  if (pendingDead.length) { tiles = tiles.filter(t => !pendingDead.includes(t)); pendingDead = []; }
+  if (pendingPop.length) { for (const t of pendingPop) t.popAt = endAt; pendingPop = []; }
+  if (pendingSpawn) { pendingSpawn = false; spawn(true); }
+  refreshDerived();
+  updateStatus();
+
+  if (!won && maxTileValue() >= 2048) { won = true; showWin(); return; }
+  if (isStuck()) gameOver();
+}
+
+function isStuck() {
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const t = grid[r][c];
+    if (!t) return false;
+    if (c + 1 < N && grid[r][c + 1] && grid[r][c + 1].val === t.val) return false;
+    if (r + 1 < N && grid[r + 1][c] && grid[r + 1][c].val === t.val) return false;
+  }
+  return true;
+}
+
+function emptyCount() {
+  let n = 0;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!grid[r][c]) n++;
+  return n;
+}
+
+function bump(el) {
+  el.classList.remove('bump');
+  void el.offsetWidth;
+  el.classList.add('bump');
+  setTimeout(() => el.classList.remove('bump'), 190);
+}
+
+/* ================= 状态点评（编辑部口吻） ================= */
+function updateStatus() {
+  const e = emptyCount();
+  let txt;
+  if (state === 'over') txt = '版面已满，无处可去 · 撤销一步还能续命';
+  else if (e === 0) txt = '满版了，但还能合';
+  else if (e === 1) txt = '只剩 <b>1</b> 格，深呼吸';
+  else if (e <= 3) txt = '只剩 <b>' + e + '</b> 格，步步为营';
+  else if (e <= 7) txt = '开始拥挤，留条活路';
+  else txt = '版面宽裕，随便滑';
+
+  statusEl.innerHTML = txt;
+  statusEl.classList.toggle('warn', state !== 'over' && e <= 3);
+}
+
+/* ================= 结束 / 通关 ================= */
+function showWin() {
+  sBig();
+  paused = true;
+  const newBest = commitBest(score);
+  overlay.innerHTML = `
+    ${newBest ? '<div class="stamp sans">新纪录</div>' : ''}
+    <span id="ovKick">号外</span>
+    <div id="ovTitle">达 阵</div>
+    <div id="ovText">你合出了 <b>2048</b><br>用了 <b>${steps}</b> 步 · 得分 <b>${score}</b><br>要不要继续冲 4096？</div>
+    <div id="ovActions">
+      <button class="primary" id="ovContinue">继续挑战</button>
+      <button class="ghost" id="ovRestart">重新开局</button>
+    </div>`;
+  overlayMode = 'win';
+  overlay.classList.remove('hidden');
+  document.getElementById('ovContinue').onclick = () => { paused = false; overlayMode = null; overlay.classList.add('hidden'); };
+  document.getElementById('ovRestart').onclick = reset;
+}
+
+function gameOver() {
+  state = 'over';
+  sFail();
+  stage.classList.remove('shake'); void stage.offsetWidth;
+  stage.classList.add('shake');
+  const newBest = commitBest(score);
+  updateStatus();
+  const canUndo = history.length > 0;
+  overlay.innerHTML = `
+    ${newBest ? '<div class="stamp sans">新纪录</div>' : ''}
+    <span id="ovKick">本期战报</span>
+    <div id="ovTitle">力 竭</div>
+    <div id="ovText">本局得分 <b>${score}</b> · 走了 <b>${steps}</b> 步<br>最大方块 <b>${maxTileValue()}</b> · 生涯最高 <b>${best}</b></div>
+    <div id="ovActions">
+      ${canUndo ? '<button class="ghost" id="ovUndo">撤销救一步</button>' : ''}
+      <button class="primary" id="ovBtn">再来一局（回车）</button>
+    </div>`;
+  overlay.classList.remove('hidden');
+  overlayMode = 'over';
+  document.getElementById('ovBtn').onclick = reset;
+  if (canUndo) document.getElementById('ovUndo').onclick = undo;
+}
+
+function undo() {
+  if (!history.length) return;
+  const s = history.pop();
+  rebuild(s);
+  state = 'run';
+  paused = false;
+  overlayMode = null;
+  overlay.classList.add('hidden');
+  stage.classList.remove('shake');
+  sUndo();
+  bump(scoreEl);
+}
+
+/* ================= 渲染 ================= */
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeOutCubic(p) { return 1 - Math.pow(1 - p, 3); }
+function easeOutBack(p) { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); }
+
+function tileScale(t, now) {
+  let sc = 1;
+  if (t.bornAt != null) {
+    const p = Math.min(1, (now - t.bornAt) / 150);
+    sc *= Math.max(0, easeOutBack(p));
+  }
+  if (t.popAt != null) {
+    const p = (now - t.popAt) / 170;
+    if (p >= 0 && p < 1) sc *= 1 + 0.15 * Math.sin(Math.PI * p);
+  }
+  return sc;
+}
+
+function render(now) {
+  const prog = anim ? Math.min(1, (now - anim.t0) / anim.dur) : 1;
+  const e = easeOutCubic(prog);
+
+  ctx.clearRect(0, 0, SIZE, SIZE);
+
+  // 盘面
+  ctx.fillStyle = '#241f18';
+  ctx.fillRect(0, 0, SIZE, SIZE);
+
+  // 空槽
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const { x, y } = cellPos(r, c);
+    ctx.fillStyle = 'rgba(247, 244, 236, .055)';
+    ctx.beginPath(); ctx.roundRect(x, y, CELL, CELL, 9); ctx.fill();
+  }
+
+  // 方块（被吞掉的先画，避免盖住合并后的方块）
+  const drawList = tiles.slice().sort((a, b) => (a.dead === b.dead ? 0 : a.dead ? -1 : 1));
+  for (const t of drawList) {
+    const cc = lerp(t.fc, t.c, e), rr = lerp(t.fr, t.r, e);
+    const x = PAD + cc * PITCH, y = PAD + rr * PITCH;
+    const sc = tileScale(t, now);
+    const w = CELL * sc, off = (CELL - w) / 2;
+    const [bg, fg] = tileColor(t.val);
+
+    ctx.save();
+    ctx.shadowColor = t.val >= 1024 ? 'rgba(255, 200, 90, .5)' : 'rgba(0, 0, 0, .28)';
+    ctx.shadowBlur = t.val >= 1024 ? 22 : 8;
+    ctx.shadowOffsetY = t.val >= 1024 ? 0 : 3;
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.roundRect(x + off, y + off, Math.max(w, 1), Math.max(w, 1), 9 * sc); ctx.fill();
+    ctx.restore();
+
+    if (t.val >= 2048) {
+      ctx.strokeStyle = 'rgba(255, 214, 130, .55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(x + off + 3, y + off + 3, Math.max(w - 6, 1), Math.max(w - 6, 1), 7 * sc); ctx.stroke();
+    }
+
+    ctx.fillStyle = fg;
+    ctx.font = 'bold ' + fontSize(t.val) + 'px Georgia';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(t.val, x + CELL / 2, y + CELL / 2 + 1);
+  }
+
+  // 合并波纹
+  rings = rings.filter(r => r.life > 0);
+  for (const r of rings) {
+    r.life -= .055; r.r += 2.6;
+    ctx.strokeStyle = 'rgba(255, 214, 130, ' + Math.max(0, r.life * .55) + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // 火星
+  sparks = sparks.filter(s => s.life > 0);
+  for (const s of sparks) {
+    s.x += s.vx; s.y += s.vy; s.vy += .05; s.life -= .028;
+    ctx.globalAlpha = Math.max(0, s.life);
+    ctx.fillStyle = '#ffd76c';
+    ctx.beginPath(); ctx.arc(s.x, s.y, 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // +分飘字
+  popups = popups.filter(p => p.life > 0);
+  for (const p of popups) {
+    p.y -= .95; p.life -= .022;
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = '#ffe6b8';
+    ctx.font = 'italic bold 17px Georgia';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(p.text, p.x, p.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ================= 主循环 ================= */
+function frame(now) {
+  if (anim && now - anim.t0 >= anim.dur) endAnim();
+  render(now);
+  requestAnimationFrame(frame);
+}
+
+/* ================= 输入 ================= */
+document.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (KEYMAP[k]) { move(KEYMAP[k]); e.preventDefault(); return; }
+  if (k === 'z' && (e.ctrlKey || e.metaKey)) { undo(); e.preventDefault(); return; }
+  if (k === 'u') { undo(); return; }
+  if (k === 'r') { reset(); return; }
+  if (k === 'enter' && (overlayMode === 'over' || overlayMode === 'start')) { reset(); }
+});
+
+// 触屏 / 鼠标拖拽滑动
+let drag = null;
+stage.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; });
+stage.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag = null;
+  if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+  if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
+  else move(dy > 0 ? 'down' : 'up');
+});
+stage.addEventListener('pointercancel', () => { drag = null; });
+
+undoBtn.onclick = undo;
+newBtn.onclick = reset;
+
+/* ================= 启动 ================= */
+reset();
+overlay.innerHTML = `
+  <span id="ovKick">招牌栏目</span>
+  <div id="ovTitle">2 0 4 8</div>
+  <div id="ovText">方向键或手指滑动，相同数字撞在一起就翻倍<br>合出 <b>2048</b> 即达阵 · 走错一步可以撤销</div>
+  <div id="ovActions"><button class="primary" id="ovBtn">开始对局（回车）</button></div>`;
+overlay.classList.remove('hidden');
+document.getElementById('ovBtn').onclick = reset;
+overlayMode = 'start';
+paused = true;                       // 开局提示页不接受滑动
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
